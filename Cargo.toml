@@ -1,0 +1,15 @@
+[package]
+name = "livepdf"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+arboard = "3.7.0"
+bytemuck = "1.25.2"
+ctrlc = { version = "3.5.4", features = ["termination"] }
+fontdue = "0.9.5"
+hayro = "0.10.0"
+notify = "9.0.0"
+pollster = "1.0.3"
+wgpu = "31.0.1"
+winit = "0.30.13"
