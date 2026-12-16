@@ -313,24 +313,13 @@ impl App {
         self.changed();
     }
 
-    /// Open the print dialog. On macOS, Preview shows it. Elsewhere, send the file to the default printer.
+    /// Open the print dialog. On macOS, this is the system dialog. Elsewhere, send the file to the default printer.
     fn print(&mut self) {
-        let path = &self.state_key;
-        let result = if cfg!(target_os = "macos") {
-            const SCRIPT: [&str; 3] = [
-                "on run argv",
-                "tell application \"Preview\" to print (POSIX file (item 1 of argv)) with print dialog",
-                "end run",
-            ];
-            let mut cmd = std::process::Command::new("osascript");
-            SCRIPT.iter().for_each(|l| {
-                cmd.arg("-e").arg(l);
-            });
-            cmd.arg(path).spawn().map(|_| "Opening the print dialog".to_owned())
-        } else {
-            std::process::Command::new("lp").arg(path).output().map(|_| "Sent to the default printer".to_owned())
-        };
-        self.status = Some(result.unwrap_or_else(|e| format!("Print failed: {e}")));
+        self.status = Some(match print_file(&self.state_key) {
+            Ok(true) => "Sent to the printer".to_owned(),
+            Ok(false) => "Print canceled".to_owned(),
+            Err(e) => format!("Print failed: {e}"),
+        });
     }
 
     fn reveal(&self) {
@@ -1471,5 +1460,35 @@ impl ApplicationHandler<Ev> for App {
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => self.key(el, &event),
             _ => {}
         }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn print_file(path: &str) -> Result<bool, String> {
+    use objc2::{AnyThread, MainThreadMarker};
+    use objc2_app_kit::NSPrintInfo;
+    use objc2_foundation::{NSString, NSURL};
+    use objc2_pdf_kit::{PDFDocument, PDFPrintScalingMode};
+
+    let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
+    let url = NSURL::fileURLWithPath(&NSString::from_str(path));
+    let doc = unsafe { PDFDocument::initWithURL(PDFDocument::alloc(), &url) }.ok_or("cannot read the PDF")?;
+    let info = NSPrintInfo::sharedPrintInfo();
+    // This call blocks while the print dialog is open.
+    let op = unsafe {
+        doc.printOperationForPrintInfo_scalingMode_autoRotate(Some(&info), PDFPrintScalingMode::PageScaleToFit, true, mtm)
+    }
+    .ok_or("cannot start printing")?;
+    // This is false when the user cancels or the print fails.
+    Ok(op.runOperation())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn print_file(path: &str) -> Result<bool, String> {
+    let out = std::process::Command::new("lp").arg(path).output().map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(true)
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or("").to_owned())
     }
 }
