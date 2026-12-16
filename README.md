@@ -27,6 +27,7 @@ Press `?` in the viewer for the full list. The main ones:
 | --- | --- |
 | `j` `k` `d` `u` `Space` | Scroll |
 | `gg` `G` | Top, bottom |
+| `b` Backspace, back mouse button | Back to where you were |
 | `:` then a number | Go to a page |
 | `/` `n` `N` | Search |
 | `t` | Fuzzy-find a heading |

@@ -15,5 +15,10 @@
           meta.mainProgram = "livepdf";
         };
       });
+      devShells = forAll (pkgs: {
+        default = pkgs.mkShell {
+          inputsFrom = [ self.packages.${pkgs.system}.livepdf ];
+        };
+      });
     };
 }

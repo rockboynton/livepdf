@@ -5,7 +5,7 @@ use std::{collections::HashMap, sync::Arc, sync::mpsc, time::Instant};
 use winit::{
     application::ApplicationHandler,
     dpi::LogicalSize,
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{DeviceEvent, DeviceId, ElementState, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::{Key, ModifiersState, NamedKey},
     window::{CursorIcon, Window, WindowId},
@@ -1204,7 +1204,7 @@ impl App {
                 ("k", false) => self.step(false, line),
                 ("d", _) if !self.mods.super_key() => self.scroll_by_px(page / 2.0),
                 ("u", _) if !self.mods.super_key() => self.scroll_by_px(-page / 2.0),
-                ("b", false) => self.go_back(),
+                ("b", false) | ("[", true) => self.go_back(),
                 ("g", false) if was_g => self.scroll_to_page(0),
                 ("g", false) => self.pending_g = true,
                 ("t", false) | ("p", true) => self.open_picker(),
@@ -1263,6 +1263,16 @@ fn sync(
 }
 
 impl ApplicationHandler<Ev> for App {
+    /// The back button of a mouse (button 3).
+    fn device_event(&mut self, _el: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+        if let DeviceEvent::Button { button, state } = event {
+            if button == 3 && state == ElementState::Pressed && self.mode == Mode::Normal {
+                self.go_back();
+                self.redraw_soon();
+            }
+        }
+    }
+
     fn exiting(&mut self, _el: &ActiveEventLoop) {
         if let (Some(win), true) = (&self.window, self.dpr > 0.0 && self.size.0 > 0) {
             let place = win.current_monitor().zip(win.outer_position().ok()).and_then(|(m, pos)| {
@@ -1320,6 +1330,12 @@ impl ApplicationHandler<Ev> for App {
 
     fn user_event(&mut self, _el: &ActiveEventLoop, ev: Ev) {
         match ev {
+            Ev::Back => {
+                if self.mode == Mode::Normal {
+                    self.go_back();
+                    self.redraw_soon();
+                }
+            }
             Ev::Doc { epoch, sizes, links, outline, text } => {
                 self.epoch = epoch;
                 self.sizes = sizes;

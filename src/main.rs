@@ -2,6 +2,8 @@
 //! them, and notify reloads the file when it changes.
 
 mod app;
+#[cfg(target_os = "macos")]
+mod back;
 mod gpu;
 mod help;
 mod links;
@@ -60,6 +62,8 @@ fn main() {
 
     let (tx, rx) = mpsc::channel();
     let _watcher = worker::watch(&path, tx.clone()).expect("watch file");
+    #[cfg(target_os = "macos")]
+    back::install(proxy.clone());
     thread::spawn(move || worker::worker(path, rx, proxy));
 
     event_loop.run_app(&mut app::App::new(name, tx, state::key(&state_path))).expect("run");

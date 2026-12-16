@@ -19,7 +19,7 @@ const LEFT: &[Section] = &[
             ("Space  Shift-Space", "Page down, up"),
             ("gg  G", "Top, bottom"),
             (":  then a number", "Go to a page"),
-            ("b  Backspace", "Back to where you were"),
+            ("b  Backspace  Back button", "Back to where you were"),
         ],
     ),
     (

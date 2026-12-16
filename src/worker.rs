@@ -24,6 +24,8 @@ pub enum Req {
 }
 
 pub enum Ev {
+    /// The user asked to go back, with a gesture.
+    Back,
     Doc {
         epoch: u64,
         sizes: Vec<(f32, f32)>,
